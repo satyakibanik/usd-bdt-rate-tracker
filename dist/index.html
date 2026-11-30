@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Track USD to BDT remittance rates and compare fees and estimated payouts.">
+  <title>USD to BDT Rate Tracker</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div class="route"><span>🇺🇸 USD</span><span aria-hidden="true">→</span><span>🇧🇩 BDT</span></div>
+      <h1>USD to BDT Rate Tracker</h1>
+      <div class="intro">
+        <p>Compare remittance rates from the United States to Bangladesh.</p>
+        <button id="refresh" type="button" hidden>Refresh now</button>
+      </div>
+    </header>
+    <fieldset class="comparison-mode">
+      <legend class="visually-hidden">Compare by</legend>
+      <label><input type="radio" name="amount-mode" value="send" checked><span>Amount to send</span></label>
+      <label><input type="radio" name="amount-mode" value="budget" id="budget-mode"><span>Total budget</span></label>
+    </fieldset>
+    <section class="calculator" aria-label="Transfer estimate">
+      <div class="field">
+        <label for="send-amount" id="amount-label">Amount to send</label>
+        <div class="amount"><span aria-hidden="true">$</span><input id="send-amount" type="number" min="0.01" step="0.01" max="100000" value="100.00" required><span>USD</span></div>
+      </div>
+      <div class="field">
+        <label for="method">Delivery method</label>
+        <div class="select"><select id="method">
+          <option value="bank">Bank deposit</option>
+          <option value="mobile">Mobile wallet</option>
+          <option value="cash">Cash pickup</option>
+        </select></div>
+      </div>
+      <div class="field" id="wallet-field" hidden>
+        <label for="wallet">Taptap Send wallet</label>
+        <div class="select"><select id="wallet">
+          <option value="rocket" data-label="Rocket">Rocket</option>
+          <option value="bkash" data-label="bKash">bKash</option>
+          <option value="nagad" data-label="Nagad">Nagad</option>
+        </select></div>
+      </div>
+      <label class="incentive"><input id="incentive" type="checkbox" checked> Include 2.5% incentive</label>
+    </section>
+    <section class="quotes" aria-label="Provider estimates" id="quotes" aria-live="polite">
+      <article class="quote" data-provider="remitly">
+        <header><h2>Remitly</h2><span class="tag">Everyday rate</span></header>
+        <p class="rate">—</p>
+        <p class="quote-time"></p>
+        <dl class="breakdown">
+          <div><dt id="remitly-fee-label">Fixed transfer fee</dt><dd data-value="fee">—</dd></div>
+          <div class="sender-total"><dt>You pay</dt><dd data-value="cost">—</dd></div>
+          <div data-budget-only hidden><dt>Amount sent</dt><dd data-value="sent">—</dd></div>
+          <div><dt>Converted amount</dt><dd data-value="converted">—</dd></div>
+          <div><dt>Remittance incentive</dt><dd data-value="bonus">—</dd></div>
+        </dl>
+        <p class="payout-label">Estimated recipient payout</p>
+        <p class="payout" data-value="total">—</p>
+        <p class="effective-rate">BDT received per USD paid <strong data-value="effective-rate">—</strong></p>
+        <a href="https://www.remitly.com/us/en/money-transfer/send-money-to-bangladesh">Remitly quote</a>
+      </article>
+      <article class="quote" data-provider="taptap">
+        <header><h2>Taptap Send</h2><span class="tag">Today's rate</span></header>
+        <p class="rate">—</p>
+        <p class="quote-time"></p>
+        <dl class="breakdown">
+          <div><dt>Transfer fee</dt><dd data-value="fee">—</dd></div>
+          <div class="sender-total"><dt>You pay</dt><dd data-value="cost">—</dd></div>
+          <div data-budget-only hidden><dt>Amount sent</dt><dd data-value="sent">—</dd></div>
+          <div><dt>Converted amount</dt><dd data-value="converted">—</dd></div>
+          <div><dt>Remittance incentive</dt><dd data-value="bonus">—</dd></div>
+        </dl>
+        <p class="payout-label">Estimated recipient payout</p>
+        <p class="payout" data-value="total">—</p>
+        <p class="effective-rate">BDT received per USD paid <strong data-value="effective-rate">—</strong></p>
+        <a href="https://www.taptapsend.com/en/send-money-to/bangladesh">Taptap Send quote</a>
+      </article>
+    </section>
+    <p class="note"><span id="fee-note">You pay the transfer fee on top of the amount you send.</span> The 2.5% incentive applies to eligible remittances.</p>
+    <p class="note" id="status" role="status"></p>
+    <section class="comparison" aria-labelledby="comparison-heading">
+      <h2 id="comparison-heading">Which gives you more BDT per dollar?</h2>
+      <p class="comparison-threshold" id="comparison-threshold" hidden></p>
+      <div class="comparison-band" id="comparison-band" hidden></div>
+      <figure class="comparison-figure" id="comparison-figure" hidden>
+        <figcaption>
+          <span>BDT received per USD paid</span>
+          <span class="comparison-legend"><span>Remitly</span><span>Taptap Send</span></span>
+        </figcaption>
+        <div class="comparison-plot">
+          <canvas id="comparison-chart" tabindex="0" role="img" aria-label="Remitly and Taptap Send value for send amounts from $20 to $1,000" aria-describedby="comparison-chart-help comparison-threshold comparison-result"></canvas>
+          <div class="chart-tooltip comparison-tooltip" id="comparison-tooltip" aria-hidden="true" hidden>
+            <strong id="comparison-tooltip-amount"></strong>
+            <p>BDT per USD paid</p>
+            <dl>
+              <div><dt>Remitly</dt><dd data-tooltip-provider="remitly"></dd></div>
+              <div><dt>Taptap Send</dt><dd data-tooltip-provider="taptap"></dd></div>
+            </dl>
+          </div>
+        </div>
+        <p class="visually-hidden" id="comparison-chart-help">Use the left and right arrow keys to explore send amounts. Home and End jump to the chart limits.</p>
+        <p class="visually-hidden" id="comparison-chart-announcement" aria-live="polite"></p>
+        <p class="comparison-x-title">Amount to send (USD)</p>
+        <p class="comparison-reference" id="comparison-range-note" hidden>Your send amount is outside the chart’s $20–$1,000 range.</p>
+      </figure>
+      <p class="comparison-result" id="comparison-result" aria-live="polite">Both provider quotes are needed to compare.</p>
+      <p class="comparison-reference" id="comparison-reference" hidden>Uses the displayed fees for a $100 reference transfer.</p>
+    </section>
+    <section class="history" aria-labelledby="history-heading">
+      <div class="history-top">
+        <div><h2 id="history-heading">Rate history</h2><p>Exchange rates before fees · Last recorded each day (ET)</p></div>
+        <div class="legend"><span class="remitly-marker">Remitly</span><span class="taptap-marker">Taptap Send</span></div>
+      </div>
+      <div class="plot">
+        <canvas id="chart" tabindex="0" role="img" aria-label="Daily USD to BDT rates for the selected delivery method. Remitly uses circles and Taptap Send uses diamonds." aria-describedby="history-chart-help"></canvas>
+        <div class="chart-tooltip history-tooltip" id="history-tooltip" aria-hidden="true" hidden>
+          <strong id="history-tooltip-date"></strong>
+          <p>BDT per USD before fees</p>
+          <dl>
+            <div><dt>Remitly</dt><dd data-history-provider="remitly"></dd></div>
+            <div><dt>Taptap Send</dt><dd data-history-provider="taptap"></dd></div>
+          </dl>
+        </div>
+        <p id="empty" hidden>No rates have been recorded for this delivery method.</p>
+      </div>
+      <p class="visually-hidden" id="history-chart-help">Use the left and right arrow keys to explore recorded dates. Home and End jump to the first or last date shown.</p>
+      <p class="visually-hidden" id="history-chart-announcement" aria-live="polite"></p>
+      <details>
+        <summary>View daily rates</summary>
+        <table>
+          <thead><tr><th scope="col">Date (ET)</th><th scope="col">Remitly</th><th scope="col">Taptap Send</th></tr></thead>
+          <tbody id="rate-history"></tbody>
+        </table>
+      </details>
+    </section>
+  </main>
+  <footer><a href="https://satyakibanik.github.io/gas-price-tracker/">Gas price tracker</a><span aria-hidden="true"> · </span>Developed by <a href="https://www.linkedin.com/in/satyakibanik/">Satyaki Banik</a></footer>
+</body>
+</html>
