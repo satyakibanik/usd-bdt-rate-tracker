@@ -102,6 +102,28 @@ test("desktop charts support hover and keyboard", async ({ page, hasTouch }) => 
   await expect(page.locator("[data-history-provider]")).toHaveText(["124.10", "—"]);
 });
 
+test("compares deliveries and explains the payout and cost difference", async ({ page }) => {
+  const summary = page.locator("#transfer-summary");
+  const table = page.getByRole("table", { name: "Compare delivery methods" });
+  await expect(summary).toHaveText("Taptap Send delivers 16.40 BDT more and costs $0.50 more.");
+  const updateBar = page.locator("#transfer-summary + #rate-updated");
+  await expect(updateBar).toContainText("Rates last updated");
+  await expect(updateBar.locator("#rate-updated-remitly time")).toHaveAttribute("datetime", "2026-03-18T22:00:00Z");
+  await expect(updateBar.locator("#rate-updated-taptap time")).toContainText("Mar 18, 2026");
+  await expect(page.locator("#quotes time")).toHaveCount(0);
+  await expect(table.locator("time")).toHaveCount(0);
+  await expect(table.getByRole("rowheader")).toHaveText(["Bank deposit", "Rocket", "bKash", "Nagad", "Cash pickup"]);
+  await expect(table.getByText("General mobile wallet quote")).toBeVisible();
+  await expect(table.getByRole("row", { name: /Rocket/ })).toContainText("$100.00 total · $0.00 fee");
+  await expect(table.getByRole("row", { name: /Cash pickup/ })).toContainText("$102.99 total · $2.99 fee");
+
+  await page.getByText("Total budget", { exact: true }).click();
+  await expect(summary).toHaveText("Remitly delivers 47.56 BDT more for the same $100.00 total cost.");
+  const bank = table.getByRole("row", { name: /Bank deposit/ });
+  await expect(bank).toContainText("12,618.67 BDT");
+  await expect(bank).toContainText("12,571.11 BDT");
+});
+
 test("narrow touch layouts fit and both charts respond to taps", async ({ page, hasTouch }) => {
   test.skip(!hasTouch, "Touchscreen scenario");
   await page.setViewportSize({ width: 320, height: 700 });
