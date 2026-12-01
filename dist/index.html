@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Track USD to BDT remittance rates and compare fees and estimated payouts.">
   <title>USD to BDT Rate Tracker</title>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js?v=touch-gestures"></script>
+  <link rel="stylesheet" href="style.css?v=delivery-comparison">
+  <script type="module" src="app.js?v=delivery-comparison"></script>
 </head>
 <body>
   <main>
@@ -46,6 +46,7 @@
       </div>
       <label class="incentive"><input id="incentive" type="checkbox" checked> Include 2.5% incentive</label>
     </section>
+    <p class="transfer-summary" id="transfer-summary" role="status" hidden></p>
     <section class="quotes" aria-label="Provider estimates" id="quotes" aria-live="polite">
       <article class="quote" data-provider="remitly">
         <header><h2>Remitly</h2><span class="tag">Everyday rate</span></header>
@@ -82,6 +83,15 @@
     </section>
     <p class="note"><span id="fee-note">You pay the transfer fee on top of the amount you send.</span> The 2.5% incentive applies to eligible remittances.</p>
     <p class="note" id="status" role="status"></p>
+    <section class="delivery-options" aria-labelledby="delivery-options-heading">
+      <h2 id="delivery-options-heading">Compare delivery methods</h2>
+      <table class="delivery-table" aria-labelledby="delivery-options-heading">
+        <thead>
+          <tr><th scope="col">Delivery</th><th scope="col">Remitly</th><th scope="col">Taptap Send</th></tr>
+        </thead>
+        <tbody id="delivery-options"></tbody>
+      </table>
+    </section>
     <section class="comparison" aria-labelledby="comparison-heading">
       <h2 id="comparison-heading">Which gives you more BDT per dollar?</h2>
       <p class="comparison-threshold" id="comparison-threshold" hidden></p>

@@ -29,6 +29,8 @@ const remitlyFeeLabel = document.querySelector("#remitly-fee-label");
 const incentive = document.querySelector("#incentive");
 const refresh = document.querySelector("#refresh");
 const status = document.querySelector("#status");
+const transferSummary = document.querySelector("#transfer-summary");
+const deliveryOptions = document.querySelector("#delivery-options");
 const chart = document.querySelector("#chart");
 const empty = document.querySelector("#empty");
 const history = document.querySelector("#rate-history");
@@ -82,11 +84,104 @@ function walletQuote(record, option) {
   return record?.methods[option.value] ?? (legacy?.option === option.dataset.label ? legacy : undefined);
 }
 
-function selectedQuote(record, provider) {
-  if (provider === "taptap" && method.value === "mobile") {
-    return walletQuote(record, wallet.selectedOptions[0]);
+function selectedQuote(record, provider, delivery = method.value, option = wallet.selectedOptions[0]) {
+  if (provider === "taptap" && delivery === "mobile") {
+    return walletQuote(record, option);
   }
-  return record?.methods[method.value];
+  return record?.methods[delivery];
+}
+
+function latestQuote(dates, provider, delivery, option) {
+  for (const date of dates) {
+    const record = snapshot.days[date][provider];
+    const quote = selectedQuote(record, provider, delivery, option);
+    if (quote) return { record, quote };
+  }
+  return {};
+}
+
+function lastChecked(record) {
+  const time = document.createElement("time");
+  time.dateTime = record.recordedAt;
+  time.textContent = `Last checked successfully ${dateFormat.format(new Date(record.recordedAt))}`;
+  return time;
+}
+
+function renderTransferSummary([remitly, taptap]) {
+  transferSummary.hidden = !(remitly && taptap);
+  if (!remitly || !taptap) {
+    transferSummary.textContent = "";
+    return;
+  }
+
+  const payoutDifference = Math.round((remitly.total - taptap.total) * 100) / 100;
+  const costDifference = Math.round((remitly.cost - taptap.cost) * 100) / 100;
+  if (!payoutDifference) {
+    const cost = costDifference
+      ? `${providerNames[costDifference < 0 ? "remitly" : "taptap"]} costs ${usd.format(Math.abs(costDifference))} less.`
+      : `You pay ${usd.format(remitly.cost)} either way.`;
+    transferSummary.textContent = `Both deliver ${taka.format(remitly.total)} BDT. ${cost}`;
+    return;
+  }
+
+  const winner = payoutDifference > 0 ? "remitly" : "taptap";
+  const winnerCost = winner === "remitly" ? costDifference : -costDifference;
+  const payout = `${providerNames[winner]} delivers ${taka.format(Math.abs(payoutDifference))} BDT more`;
+  transferSummary.textContent = winnerCost
+    ? `${payout} and costs ${usd.format(Math.abs(winnerCost))} ${winnerCost > 0 ? "more" : "less"}.`
+    : `${payout} for the same ${usd.format(remitly.cost)} total cost.`;
+}
+
+function deliveryCell(dates, provider, delivery, option, amount, isBudget) {
+  const cell = document.createElement("td");
+  const { record, quote } = latestQuote(dates, provider, delivery, option);
+  if (!quote) {
+    cell.textContent = "Quote unavailable";
+    return cell;
+  }
+
+  const transfer = amount === null ? null : estimate(amount, quote.fee, quote.rate, incentive.checked, isBudget);
+  const payout = document.createElement("strong");
+  payout.textContent = transfer ? `${taka.format(transfer.total)} BDT` : "—";
+  const costs = document.createElement("span");
+  const fee = `${usd.format(quote.fee)} fee`;
+  costs.textContent = transfer ? `${usd.format(transfer.cost)} total · ${fee}` : fee;
+  cell.append(payout, costs, lastChecked(record));
+  if (!quote.flatFee) {
+    const reference = document.createElement("span");
+    reference.textContent = "Fee at $100 sent";
+    cell.append(reference);
+  }
+  return cell;
+}
+
+function renderDeliveryOptions(dates, amount, isBudget) {
+  const rows = [
+    { delivery: "bank", label: "Bank deposit" },
+    ...Array.from(wallet.options, (option) => ({ delivery: "mobile", label: option.dataset.label, option })),
+    { delivery: "cash", label: "Cash pickup" },
+  ];
+  const fragment = document.createDocumentFragment();
+  for (const { delivery, label, option } of rows) {
+    const row = document.createElement("tr");
+    const heading = document.createElement("th");
+    heading.scope = "row";
+    heading.textContent = label;
+    row.append(heading);
+    if (delivery !== "mobile" || option === wallet.options[0]) {
+      const remitly = deliveryCell(dates, "remitly", delivery, option, amount, isBudget);
+      if (delivery === "mobile") {
+        remitly.rowSpan = wallet.options.length;
+        const label = document.createElement("span");
+        label.textContent = "General mobile wallet quote";
+        remitly.prepend(label);
+      }
+      row.append(remitly);
+    }
+    row.append(deliveryCell(dates, "taptap", delivery, option, amount, isBudget));
+    fragment.append(row);
+  }
+  deliveryOptions.replaceChildren(fragment);
 }
 
 function compareDisplayedValues([remitly, taptap]) {
@@ -439,6 +534,7 @@ comparisonChart.addEventListener("keydown", (event) => {
 function renderCards() {
   const dates = Object.keys(snapshot.days).sort().reverse();
   const isBudget = budgetMode.checked;
+  const amount = sendAmount.validity.valid ? sendAmount.valueAsNumber : null;
   amountLabel.textContent = isBudget ? "Total budget (including fees)" : "Amount to send";
   feeNote.textContent = isBudget
     ? "Each provider’s fee comes out of the total budget."
@@ -448,23 +544,30 @@ function renderCards() {
   let indicativeFee = false;
   let insufficientBudget = false;
   const quotes = [];
+  const transfers = [];
   const payouts = [];
   const effectiveRates = [];
   for (const name of providers) {
-    const day = dates.find((date) => selectedQuote(snapshot.days[date][name], name));
-    const record = snapshot.days[day]?.[name];
-    const quote = selectedQuote(record, name);
+    const { record, quote } = latestQuote(dates, name);
     const card = cards[name];
     card.querySelector(".rate").textContent = quote ? `1 USD = ${rateFormat.format(quote.rate)} BDT` : "Rate unavailable";
-    const prefix = snapshot.checks[name] === false ? "Last successful quote" : "Checked";
-    card.querySelector(".quote-time").textContent = record
-      ? [quote.option, `${prefix} ${dateFormat.format(new Date(record.recordedAt))}`].filter(Boolean).join(" · ")
-      : "Waiting for first provider quote";
-    const transfer = quote && sendAmount.validity.valid
-      ? estimate(sendAmount.valueAsNumber, quote.fee, quote.rate, incentive.checked, isBudget)
+    const quoteTime = card.querySelector(".quote-time");
+    quoteTime.replaceChildren();
+    if (record) {
+      const details = document.createElement("span");
+      details.textContent = [quote.option, snapshot.checks[name] === false ? "Latest refresh failed" : ""]
+        .filter(Boolean).join(" · ");
+      if (details.textContent) quoteTime.append(details);
+      quoteTime.append(lastChecked(record));
+    } else {
+      quoteTime.textContent = "Waiting for first provider quote";
+    }
+    const transfer = quote && amount !== null
+      ? estimate(amount, quote.fee, quote.rate, incentive.checked, isBudget)
       : null;
     const effectiveRate = transfer ? transfer.total / transfer.cost : null;
     quotes.push(quote);
+    transfers.push(transfer);
     payouts.push(transfer?.total ?? null);
     effectiveRates.push(effectiveRate);
     indicativeFee ||= Boolean(transfer && !quote.flatFee && transfer.sent !== 100);
@@ -479,6 +582,8 @@ function renderCards() {
     card.querySelector('[data-value="effective-rate"]').textContent =
       effectiveRate === null ? "—" : taka.format(effectiveRate);
   }
+  renderTransferSummary(transfers);
+  renderDeliveryOptions(dates, amount, isBudget);
   const payoutWinner = compareDisplayedValues(payouts);
   const effectiveRateWinner = compareDisplayedValues(effectiveRates);
   for (const name of providers) {
