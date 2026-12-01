@@ -339,13 +339,14 @@ function setComparisonCursor(amount, announce = false) {
 function bindChartPointerControls(canvas, margins, explore, clear) {
   const canHover = window.matchMedia("(any-hover: hover)");
   let activeTouch = null;
+  let gesture = null;
 
-  function update(event) {
+  function update(point, isTouch = false) {
     const rect = canvas.getBoundingClientRect();
-    const column = (event.clientX - rect.left) * canvas.clientWidth / rect.width;
-    const row = (event.clientY - rect.top) * canvas.clientHeight / rect.height;
+    const column = (point.clientX - rect.left) * canvas.clientWidth / rect.width;
+    const row = (point.clientY - rect.top) * canvas.clientHeight / rect.height;
     const right = canvas.clientWidth - margins.right;
-    if (event.pointerType !== "touch" &&
+    if (!isTouch &&
         (column < margins.left || column > right || row < margins.top || row > canvas.clientHeight - margins.bottom)) {
       clear();
       return;
@@ -355,12 +356,15 @@ function bindChartPointerControls(canvas, margins, explore, clear) {
   }
 
   canvas.addEventListener("pointerdown", (event) => {
-    if (!event.isPrimary) return;
-    if (event.pointerType === "touch") activeTouch = event.pointerId;
-    update(event);
+    if (!event.isPrimary || (event.pointerType === "mouse" && !canHover.matches)) return;
+    const isTouch = event.pointerType === "touch";
+    if (isTouch) activeTouch = event.pointerId;
+    if (!gesture) update(event, isTouch);
   });
   canvas.addEventListener("pointermove", (event) => {
-    if (event.pointerType === "touch" ? event.pointerId === activeTouch : canHover.matches) update(event);
+    if (gesture) return;
+    const isTouch = event.pointerType === "touch";
+    if (isTouch ? event.pointerId === activeTouch : canHover.matches) update(event, isTouch);
   });
   canvas.addEventListener("pointerup", (event) => {
     if (event.pointerId === activeTouch) activeTouch = null;
@@ -368,10 +372,47 @@ function bindChartPointerControls(canvas, margins, explore, clear) {
   canvas.addEventListener("pointercancel", (event) => {
     if (event.pointerId !== activeTouch) return;
     activeTouch = null;
-    clear();
+    if (!gesture) clear();
   });
   canvas.addEventListener("pointerleave", (event) => {
     if (event.pointerType !== "touch" && canHover.matches) clear();
+  });
+
+  // Keep using touch coordinates when the browser cancels its parallel pointer stream.
+  canvas.addEventListener("touchstart", (event) => {
+    if (event.touches.length !== 1) {
+      gesture = null;
+      activeTouch = null;
+      clear();
+      return;
+    }
+    const touch = event.touches[0];
+    gesture = { id: touch.identifier, x: touch.clientX, y: touch.clientY, dragging: false };
+    update(touch, true);
+  }, { passive: true });
+  canvas.addEventListener("touchmove", (event) => {
+    const touch = event.touches[0];
+    if (!gesture || event.touches.length !== 1 || touch.identifier !== gesture.id) return;
+    if (!gesture.dragging) {
+      const dx = Math.abs(touch.clientX - gesture.x);
+      const dy = Math.abs(touch.clientY - gesture.y);
+      if (Math.max(dx, dy) < 5) return;
+      if (dy >= dx) {
+        gesture = null;
+        activeTouch = null;
+        clear();
+        return;
+      }
+      gesture.dragging = true;
+    }
+    if (event.cancelable) event.preventDefault();
+    update(touch, true);
+  }, { passive: false });
+  canvas.addEventListener("touchend", () => { gesture = null; });
+  canvas.addEventListener("touchcancel", () => {
+    gesture = null;
+    activeTouch = null;
+    clear();
   });
   canvas.addEventListener("blur", clear);
   document.addEventListener("pointerdown", (event) => {
@@ -577,10 +618,12 @@ function renderChart(rows = chartRows()) {
         context.arc(x, y, 4.5, 0, Math.PI * 2);
         context.fill();
       } else {
-        context.moveTo(x, y - 9);
-        context.lineTo(x + 9, y);
-        context.lineTo(x, y + 9);
-        context.lineTo(x - 9, y);
+        const radius = 7.5;
+        context.lineWidth = 1.5;
+        context.moveTo(x, y - radius);
+        context.lineTo(x + radius, y);
+        context.lineTo(x, y + radius);
+        context.lineTo(x - radius, y);
         context.closePath();
         context.stroke();
       }

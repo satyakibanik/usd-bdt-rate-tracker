@@ -40,6 +40,7 @@ test("estimates transfers and budgets using the selected fees", async ({ page, h
   const payouts = page.locator('[data-value="total"]');
   const effectiveRates = page.locator('[data-value="effective-rate"]');
 
+  await expect(page.locator("footer")).not.toContainText("Gas price tracker");
   await expect(costs).toHaveText(["$100.99", "$101.49"]);
   await expect(payouts).toHaveText(["12,744.85 BDT", "12,761.25 BDT"]);
   await expect(effectiveRates).toHaveText(["126.20", "125.74"]);
@@ -161,4 +162,48 @@ test("a finger drag updates the tooltip and a vertical swipe scrolls", async ({ 
   await touch("touchEnd");
   await expect.poll(scroll).toBeGreaterThan(beforeSwipe);
   await expect(page.locator("#comparison-tooltip")).toBeHidden();
+});
+
+test("WebKit touch drag continues after pointer cancellation", async ({ page, browserName, hasTouch }) => {
+  test.skip(browserName !== "webkit" || !hasTouch, "WebKit touch-event regression");
+  const states = await page.locator("#comparison-chart").evaluate((canvas) => {
+    const { left, top } = canvas.getBoundingClientRect();
+    const x = left + 84;
+    const y = top + 100;
+    const tooltip = document.querySelector("#comparison-tooltip");
+    const label = document.querySelector("#comparison-tooltip-amount");
+    const pointer = (type) => canvas.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, pointerType: "touch", pointerId: 1, isPrimary: true, clientX: x, clientY: y,
+    }));
+    const touch = (type, clientX, clientY) => {
+      const contact = { identifier: 1, clientX, clientY };
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "touches", {
+        value: type === "touchend" ? [] : [contact],
+      });
+      canvas.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    pointer("pointerdown");
+    touch("touchstart", x, y);
+    const start = label.textContent;
+    pointer("pointercancel");
+    const keptAfterCancel = !tooltip.hidden;
+    const preventedDrag = touch("touchmove", x + 75, y + 12);
+    const duringDrag = label.textContent;
+    touch("touchend", x + 75, y + 12);
+    const keptAfterLift = !tooltip.hidden;
+
+    touch("touchstart", x, y);
+    const preventedScroll = touch("touchmove", x + 4, y - 55);
+    touch("touchend", x + 4, y - 55);
+    return { start, keptAfterCancel, preventedDrag, duringDrag, keptAfterLift, preventedScroll, hiddenAfterSwipe: tooltip.hidden };
+  });
+  expect(states.keptAfterCancel).toBe(true);
+  expect(states.preventedDrag).toBe(true);
+  expect(states.duringDrag).not.toBe(states.start);
+  expect(states.keptAfterLift).toBe(true);
+  expect(states.preventedScroll).toBe(false);
+  expect(states.hiddenAfterSwipe).toBe(true);
 });
