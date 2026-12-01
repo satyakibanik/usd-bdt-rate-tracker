@@ -100,11 +100,18 @@ function latestQuote(dates, provider, delivery, option) {
   return {};
 }
 
-function lastChecked(record) {
+function renderRateUpdated(provider, record) {
+  const field = document.querySelector(`#rate-updated-${provider}`);
+  const name = providerNames[provider];
+  if (!record) {
+    field.textContent = `${name} · Waiting for quote`;
+    return;
+  }
   const time = document.createElement("time");
   time.dateTime = record.recordedAt;
-  time.textContent = `Last checked successfully ${dateFormat.format(new Date(record.recordedAt))}`;
-  return time;
+  time.textContent = dateFormat.format(new Date(record.recordedAt));
+  field.replaceChildren(`${name} · `, time);
+  if (snapshot.checks[provider] === false) field.append(" · Latest refresh failed");
 }
 
 function renderTransferSummary([remitly, taptap]) {
@@ -134,7 +141,7 @@ function renderTransferSummary([remitly, taptap]) {
 
 function deliveryCell(dates, provider, delivery, option, amount, isBudget) {
   const cell = document.createElement("td");
-  const { record, quote } = latestQuote(dates, provider, delivery, option);
+  const { quote } = latestQuote(dates, provider, delivery, option);
   if (!quote) {
     cell.textContent = "Quote unavailable";
     return cell;
@@ -146,7 +153,7 @@ function deliveryCell(dates, provider, delivery, option, amount, isBudget) {
   const costs = document.createElement("span");
   const fee = `${usd.format(quote.fee)} fee`;
   costs.textContent = transfer ? `${usd.format(transfer.cost)} total · ${fee}` : fee;
-  cell.append(payout, costs, lastChecked(record));
+  cell.append(payout, costs);
   if (!quote.flatFee) {
     const reference = document.createElement("span");
     reference.textContent = "Fee at $100 sent";
@@ -551,17 +558,8 @@ function renderCards() {
     const { record, quote } = latestQuote(dates, name);
     const card = cards[name];
     card.querySelector(".rate").textContent = quote ? `1 USD = ${rateFormat.format(quote.rate)} BDT` : "Rate unavailable";
-    const quoteTime = card.querySelector(".quote-time");
-    quoteTime.replaceChildren();
-    if (record) {
-      const details = document.createElement("span");
-      details.textContent = [quote.option, snapshot.checks[name] === false ? "Latest refresh failed" : ""]
-        .filter(Boolean).join(" · ");
-      if (details.textContent) quoteTime.append(details);
-      quoteTime.append(lastChecked(record));
-    } else {
-      quoteTime.textContent = "Waiting for first provider quote";
-    }
+    card.querySelector(".quote-option").textContent = quote ? quote.option : "Waiting for first provider quote";
+    renderRateUpdated(name, record);
     const transfer = quote && amount !== null
       ? estimate(amount, quote.fee, quote.rate, incentive.checked, isBudget)
       : null;

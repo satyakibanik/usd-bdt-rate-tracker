@@ -106,8 +106,12 @@ test("compares deliveries and explains the payout and cost difference", async ({
   const summary = page.locator("#transfer-summary");
   const table = page.getByRole("table", { name: "Compare delivery methods" });
   await expect(summary).toHaveText("Taptap Send delivers 16.40 BDT more and costs $0.50 more.");
-  await expect(page.locator('.quote[data-provider="remitly"] time')).toHaveAttribute("datetime", "2026-03-18T22:00:00Z");
-  await expect(page.locator('.quote[data-provider="taptap"] time')).toContainText("Last checked successfully Mar 18, 2026");
+  const updateBar = page.locator("#transfer-summary + #rate-updated");
+  await expect(updateBar).toContainText("Rates last updated");
+  await expect(updateBar.locator("#rate-updated-remitly time")).toHaveAttribute("datetime", "2026-03-18T22:00:00Z");
+  await expect(updateBar.locator("#rate-updated-taptap time")).toContainText("Mar 18, 2026");
+  await expect(page.locator("#quotes time")).toHaveCount(0);
+  await expect(table.locator("time")).toHaveCount(0);
   await expect(table.getByRole("rowheader")).toHaveText(["Bank deposit", "Rocket", "bKash", "Nagad", "Cash pickup"]);
   await expect(table.getByText("General mobile wallet quote")).toBeVisible();
   await expect(table.getByRole("row", { name: /Rocket/ })).toContainText("$100.00 total · $0.00 fee");
@@ -118,7 +122,6 @@ test("compares deliveries and explains the payout and cost difference", async ({
   const bank = table.getByRole("row", { name: /Bank deposit/ });
   await expect(bank).toContainText("12,618.67 BDT");
   await expect(bank).toContainText("12,571.11 BDT");
-  await expect(bank.locator("time").last()).toHaveAttribute("datetime", "2026-03-18T22:00:00Z");
 });
 
 test("narrow touch layouts fit and both charts respond to taps", async ({ page, hasTouch }) => {

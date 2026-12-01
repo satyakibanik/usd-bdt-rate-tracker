@@ -63,10 +63,12 @@ select { appearance: none; padding: 0 33px 0 11px; cursor: pointer; }
 h2 { font-size: 1.25rem; letter-spacing: -.045em; }
 .tag { color: var(--muted); border: 1px solid currentColor; border-radius: 3px; padding: 2px 6px; font-size: .8125rem; }
 .rate { font-weight: 700; font-size: clamp(1rem, 2.2vw, 1.2rem); margin-top: 13px; }
-.quote-time, .history-top p, .note, footer { color: var(--muted); font-size: .875rem; }
-.quote-time { margin-top: 3px; min-height: 2.8em; }
-.quote-time time, .quote-time span { display: block; }
-.transfer-summary { margin: 0 0 15px; padding: 10px 13px; background: var(--surface); border-left: 3px solid var(--ink); font-size: .9375rem; }
+.quote-option, .history-top p, .note, footer { color: var(--muted); font-size: .875rem; }
+.quote-option { margin-top: 3px; min-height: 1.5em; }
+.transfer-summary, .rate-updated { padding: 10px 13px; background: var(--surface); border-left: 3px solid var(--ink); }
+.transfer-summary { margin: 0 0 6px; font-size: .9375rem; }
+.rate-updated { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 15px; color: var(--muted); font-size: .8125rem; border-color: var(--line); }
+.rate-updated strong { color: var(--ink); }
 .breakdown { display: grid; gap: 6px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 11px 0 13px; padding: 11px 0; font-size: .875rem; }
 .breakdown div { display: flex; justify-content: space-between; gap: 6px; }
 .breakdown dd { text-align: right; white-space: nowrap; }
@@ -84,8 +86,7 @@ h2 { font-size: 1.25rem; letter-spacing: -.045em; }
 .delivery-table th:first-child { width: 24%; }
 .delivery-table :is(th, td) { padding: 9px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .delivery-table td strong { display: block; }
-.delivery-table td span, .delivery-table td time { display: block; color: var(--muted); }
-.delivery-table td time { font-size: .8125rem; margin-top: 3px; }
+.delivery-table td span { display: block; color: var(--muted); }
 .comparison-threshold { margin-top: 12px; text-align: center; font-size: .875rem; }
 .comparison-band { display: flex; gap: 4px; margin-top: 8px; }
 .comparison-segment {
@@ -171,7 +172,7 @@ footer { text-align: center; margin: 28px 14px; }
 @media (max-width: 580px) {
   main { padding: 0 15px; }
   .quotes { grid-template-columns: 1fr; }
-  .quote-time { min-height: auto; }
+  .quote-option { min-height: auto; }
   .delivery-table :is(th, td) { padding-inline: 4px; }
   .delivery-table td { font-size: .8125rem; }
   .incentive { grid-column: 1 / -1; }
