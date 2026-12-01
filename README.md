@@ -17,7 +17,19 @@ Open [the local dashboard](http://127.0.0.1:8766/). The server checks provider r
 - The sender pays the amount to send plus the transfer fee. The full send amount is converted to BDT, with 2.5% added to the estimated payout when the incentive is enabled. The incentive applies to eligible remittances.
 - Choose **Total budget** to include the fee in the USD amount entered and compare estimated payouts at the same total cost. The calculator and comparison chart deduct each provider’s fee from that budget before conversion.
 - BDT received per USD paid is the estimated recipient payout divided by the sender's total USD cost, including the transfer fee.
-- Hover or tap the Rate history chart to see both providers’ exchange rates for a recorded date. Use the left and right arrow keys when the chart has keyboard focus.
+- Hover over either chart or tap and drag across it on a touchscreen. The comparison chart shows value at the selected amount, and Rate history shows both providers’ exchange rates for the selected date. Use the left and right arrow keys when a chart has keyboard focus.
+
+## Tests
+
+With Node.js 24, pnpm 11, and Python 3.12 or later available as `python3`, run:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium webkit
+pnpm test
+```
+
+On Linux, add `--with-deps` to the Playwright install command if the browser system libraries are missing. `pnpm test:collector` runs the Python tests and `pnpm test:browser` runs the desktop and phone browser tests against fixed quote data on a local server. The **Tracker tests** workflow runs the same suite on pull requests to `main`, pushes to `main`, and manual runs.
 
 ## GitHub Pages
 

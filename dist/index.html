@@ -26,7 +26,7 @@
     <section class="calculator" aria-label="Transfer estimate">
       <div class="field">
         <label for="send-amount" id="amount-label">Amount to send</label>
-        <div class="amount"><span aria-hidden="true">$</span><input id="send-amount" type="number" min="0.01" step="0.01" max="100000" value="100.00" required><span>USD</span></div>
+        <div class="amount"><span aria-hidden="true">$</span><input id="send-amount" type="number" inputmode="decimal" min="0.01" step="0.01" max="100000" value="100.00" required><span>USD</span></div>
       </div>
       <div class="field">
         <label for="method">Delivery method</label>
@@ -91,6 +91,7 @@
           <span>BDT received per USD paid</span>
           <span class="comparison-legend"><span>Remitly</span><span>Taptap Send</span></span>
         </figcaption>
+        <p class="chart-touch-hint">Tap or drag across the chart to compare amounts.</p>
         <div class="comparison-plot">
           <canvas id="comparison-chart" tabindex="0" role="img" aria-label="Remitly and Taptap Send value for send amounts from $20 to $1,000" aria-describedby="comparison-chart-help comparison-threshold comparison-result"></canvas>
           <div class="chart-tooltip comparison-tooltip" id="comparison-tooltip" aria-hidden="true" hidden>
@@ -115,6 +116,7 @@
         <div><h2 id="history-heading">Rate history</h2><p>Exchange rates before fees · Last recorded each day (ET)</p></div>
         <div class="legend"><span class="remitly-marker">Remitly</span><span class="taptap-marker">Taptap Send</span></div>
       </div>
+      <p class="chart-touch-hint">Tap or drag across the chart to explore dates.</p>
       <div class="plot">
         <canvas id="chart" tabindex="0" role="img" aria-label="Daily USD to BDT rates for the selected delivery method. Remitly uses circles and Taptap Send uses diamonds." aria-describedby="history-chart-help"></canvas>
         <div class="chart-tooltip history-tooltip" id="history-tooltip" aria-hidden="true" hidden>

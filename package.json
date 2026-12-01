@@ -1,0 +1,13 @@
+{
+  "name": "usd-bdt-rate-tracker",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "test": "pnpm run test:collector && pnpm run test:browser",
+    "test:collector": "python3 -m unittest discover -s tests -p 'test_*.py'",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

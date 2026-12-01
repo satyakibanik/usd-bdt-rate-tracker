@@ -322,7 +322,7 @@ function renderComparisonTooltip(quotes, column, isBudget) {
 function positionChartTooltip(tooltip, canvas, column) {
   const rightmost = canvas.clientWidth - tooltip.offsetWidth;
   const left = column + 12 <= rightmost ? column + 12 : column - tooltip.offsetWidth - 12;
-  tooltip.style.left = `${Math.max(0, Math.min(left, rightmost))}px`;
+  tooltip.style.setProperty("--tooltip-x", `${Math.max(0, Math.min(left, rightmost))}px`);
 }
 
 function setComparisonCursor(amount, announce = false) {
@@ -336,25 +336,52 @@ function setComparisonCursor(amount, announce = false) {
   }
 }
 
-function exploreComparisonWithPointer(event) {
-  const { left, right, top, bottom } = comparisonMargins;
-  const plotWidth = comparisonChart.clientWidth - left - right;
-  const fraction = (event.offsetX - left) / plotWidth;
-  if (fraction < 0 || fraction > 1 || event.offsetY < top || event.offsetY > comparisonChart.clientHeight - bottom) {
-    setComparisonCursor(null);
-    return;
+function bindChartPointerControls(canvas, margins, explore, clear) {
+  const canHover = window.matchMedia("(any-hover: hover)");
+  let activeTouch = null;
+
+  function update(event) {
+    const rect = canvas.getBoundingClientRect();
+    const column = (event.clientX - rect.left) * canvas.clientWidth / rect.width;
+    const row = (event.clientY - rect.top) * canvas.clientHeight / rect.height;
+    const right = canvas.clientWidth - margins.right;
+    if (event.pointerType !== "touch" &&
+        (column < margins.left || column > right || row < margins.top || row > canvas.clientHeight - margins.bottom)) {
+      clear();
+      return;
+    }
+    const clamped = Math.max(margins.left, Math.min(right, column));
+    explore(clamped, (clamped - margins.left) / (right - margins.left));
   }
-  setComparisonCursor(Math.round(comparisonMin + fraction * (comparisonMax - comparisonMin)));
+
+  canvas.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary) return;
+    if (event.pointerType === "touch") activeTouch = event.pointerId;
+    update(event);
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch" ? event.pointerId === activeTouch : canHover.matches) update(event);
+  });
+  canvas.addEventListener("pointerup", (event) => {
+    if (event.pointerId === activeTouch) activeTouch = null;
+  });
+  canvas.addEventListener("pointercancel", (event) => {
+    if (event.pointerId !== activeTouch) return;
+    activeTouch = null;
+    clear();
+  });
+  canvas.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "touch" && canHover.matches) clear();
+  });
+  canvas.addEventListener("blur", clear);
+  document.addEventListener("pointerdown", (event) => {
+    if (!canvas.contains(event.target)) clear();
+  });
 }
 
-comparisonChart.addEventListener("pointermove", (event) => {
-  if (event.pointerType !== "touch") exploreComparisonWithPointer(event);
-});
-comparisonChart.addEventListener("pointerdown", exploreComparisonWithPointer);
-comparisonChart.addEventListener("pointerleave", (event) => {
-  if (event.pointerType !== "touch") setComparisonCursor(null);
-});
-comparisonChart.addEventListener("blur", () => setComparisonCursor(null));
+bindChartPointerControls(comparisonChart, comparisonMargins, (_, fraction) => {
+  setComparisonCursor(Math.round(comparisonMin + fraction * (comparisonMax - comparisonMin)));
+}, () => setComparisonCursor(null));
 comparisonChart.addEventListener("keydown", (event) => {
   const current = comparisonCursor ?? Math.round(sendAmount.valueAsNumber || comparisonMin);
   const step = event.shiftKey ? 10 : 1;
@@ -576,27 +603,12 @@ function setHistoryCursor(row, announce = false) {
   }
 }
 
-function exploreHistoryWithPointer(event) {
-  const { left, right, top, bottom } = historyMargins;
-  const column = event.offsetX;
-  if (column < left || column > chart.clientWidth - right ||
-      event.offsetY < top || event.offsetY > chart.clientHeight - bottom || !historyHoverRows.length) {
-    setHistoryCursor(null);
-    return;
-  }
+bindChartPointerControls(chart, historyMargins, (column) => {
+  if (!historyHoverRows.length) return;
   const nearest = historyHoverRows.reduce((best, row) =>
     Math.abs(row.column - column) < Math.abs(best.column - column) ? row : best);
   setHistoryCursor(nearest);
-}
-
-chart.addEventListener("pointermove", (event) => {
-  if (event.pointerType !== "touch") exploreHistoryWithPointer(event);
-});
-chart.addEventListener("pointerdown", exploreHistoryWithPointer);
-chart.addEventListener("pointerleave", (event) => {
-  if (event.pointerType !== "touch") setHistoryCursor(null);
-});
-chart.addEventListener("blur", () => setHistoryCursor(null));
+}, () => setHistoryCursor(null));
 chart.addEventListener("keydown", (event) => {
   if (!historyHoverRows.length) return;
   const index = historyHoverRows.findIndex((row) => row.timestamp === historyCursor);

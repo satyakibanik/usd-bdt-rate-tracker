@@ -31,7 +31,7 @@ h1 { margin: 8px 0 9px; font-size: clamp(1.9rem, 5.8vw, 3.15rem); letter-spacing
 .intro { justify-content: space-between; color: var(--muted); font-size: .875rem; }
 button { cursor: pointer; border: 1px solid var(--ink); border-radius: 4px; background: var(--surface); padding: 6px 12px; min-height: 38px; }
 button:disabled { cursor: wait; opacity: .65; }
-.comparison-mode { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 20px 0 12px; border: 0; }
+.comparison-mode { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; padding: 0; margin: 20px 0 12px; border: 0; }
 .comparison-mode label { position: relative; cursor: pointer; }
 .comparison-mode input { position: absolute; opacity: 0; }
 .comparison-mode span {
@@ -112,9 +112,11 @@ h2 { font-size: 1.25rem; letter-spacing: -.045em; }
 }
 .comparison-legend span + span::before { border-top-style: dashed; }
 .comparison-plot { position: relative; }
+#comparison-chart, #chart { touch-action: pan-y pinch-zoom; }
 #comparison-chart { height: 240px; cursor: crosshair; }
 .chart-tooltip {
   position: absolute;
+  left: var(--tooltip-x, 0);
   z-index: 1;
   width: max-content;
   max-width: 100%;
@@ -130,6 +132,7 @@ h2 { font-size: 1.25rem; letter-spacing: -.045em; }
 .chart-tooltip dl { margin-top: 4px; }
 .chart-tooltip dl div { display: flex; justify-content: space-between; gap: 12px; }
 .chart-tooltip dd { font-weight: 700; }
+.chart-touch-hint { display: none; margin: 6px 0 0; color: var(--muted); font-size: .875rem; }
 .comparison-tooltip { top: 44%; }
 .history-tooltip { top: 16px; }
 .comparison-x-title { text-align: center; }
@@ -162,4 +165,15 @@ footer { text-align: center; margin: 28px 14px; }
   .quotes { grid-template-columns: 1fr; }
   .quote-time { min-height: auto; }
   .incentive { grid-column: 1 / -1; }
+  .chart-tooltip { top: auto; bottom: 28px; padding: 6px 8px; font-size: .8125rem; }
+  .chart-tooltip dl div { gap: 8px; }
+}
+@media (max-width: 480px) {
+  .calculator, .calculator:has(#wallet-field:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+}
+@media (any-pointer: coarse) {
+  .chart-touch-hint { display: block; }
+  .comparison-mode span { display: grid; align-content: center; min-height: 44px; }
+  .intro button, summary { min-height: 44px; }
+  summary { align-content: center; }
 }
