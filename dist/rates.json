@@ -123,6 +123,66 @@
         },
         "recordedAt": "2026-12-01T16:05:52+00:00"
       }
+    },
+    "2026-12-02": {
+      "remitly": {
+        "methods": {
+          "bank": {
+            "fee": 0.99,
+            "flatFee": true,
+            "option": "Bank account payment",
+            "rate": 125.01
+          },
+          "cash": {
+            "fee": 3.99,
+            "flatFee": true,
+            "option": "Bank account payment",
+            "rate": 125.01
+          },
+          "mobile": {
+            "fee": 0.99,
+            "flatFee": true,
+            "option": "Bank account payment",
+            "rate": 125.01
+          }
+        },
+        "recordedAt": "2026-12-02T13:53:48+00:00"
+      },
+      "taptap": {
+        "methods": {
+          "bank": {
+            "fee": 1.49,
+            "flatFee": true,
+            "option": "Bank transfer",
+            "rate": 124.8
+          },
+          "bkash": {
+            "fee": 0.99,
+            "flatFee": true,
+            "option": "bKash",
+            "rate": 124.8
+          },
+          "cash": {
+            "fee": 2.99,
+            "flatFee": true,
+            "option": "Cash pickup",
+            "rate": 124.8
+          },
+          "nagad": {
+            "fee": 0.99,
+            "flatFee": true,
+            "option": "Nagad",
+            "rate": 124.8
+          },
+          "rocket": {
+            "fee": 0.0,
+            "flatFee": true,
+            "option": "Rocket",
+            "rate": 124.8
+          }
+        },
+        "recordedAt": "2026-12-02T13:53:48+00:00"
+      }
     }
   }
 }
