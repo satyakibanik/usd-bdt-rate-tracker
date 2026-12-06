@@ -371,22 +371,22 @@
             "fee": 0.99,
             "flatFee": true,
             "option": "Bank account payment",
-            "rate": 124.98
+            "rate": 124.95
           },
           "cash": {
             "fee": 3.99,
             "flatFee": true,
             "option": "Bank account payment",
-            "rate": 124.98
+            "rate": 124.95
           },
           "mobile": {
             "fee": 0.99,
             "flatFee": true,
             "option": "Bank account payment",
-            "rate": 124.98
+            "rate": 124.95
           }
         },
-        "recordedAt": "2026-12-06T13:30:11+00:00"
+        "recordedAt": "2026-12-06T22:46:58+00:00"
       },
       "taptap": {
         "methods": {
@@ -421,7 +421,7 @@
             "rate": 125.0
           }
         },
-        "recordedAt": "2026-12-06T13:30:12+00:00"
+        "recordedAt": "2026-12-06T22:46:59+00:00"
       }
     }
   }
