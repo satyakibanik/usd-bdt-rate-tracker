@@ -1406,7 +1406,7 @@
             "rate": 124.34
           }
         },
-        "recordedAt": "2026-12-23T11:29:09+00:00"
+        "recordedAt": "2026-12-23T18:59:40+00:00"
       },
       "taptap": {
         "methods": {
@@ -1414,34 +1414,34 @@
             "fee": 1.49,
             "flatFee": true,
             "option": "Bank transfer",
-            "rate": 124.15
+            "rate": 124.325
           },
           "bkash": {
             "fee": 0.99,
             "flatFee": true,
             "option": "bKash",
-            "rate": 124.15
+            "rate": 124.325
           },
           "cash": {
             "fee": 2.99,
             "flatFee": true,
             "option": "Cash pickup",
-            "rate": 124.15
+            "rate": 124.325
           },
           "nagad": {
             "fee": 0.99,
             "flatFee": true,
             "option": "Nagad",
-            "rate": 124.15
+            "rate": 124.325
           },
           "rocket": {
             "fee": 0.0,
             "flatFee": true,
             "option": "Rocket",
-            "rate": 124.15
+            "rate": 124.325
           }
         },
-        "recordedAt": "2026-12-23T11:29:10+00:00"
+        "recordedAt": "2026-12-23T18:59:41+00:00"
       }
     }
   }
